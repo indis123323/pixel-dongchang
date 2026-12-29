@@ -18,19 +18,19 @@ jobs:
       - name: Build site and push gh-pages
         run: |
           mkdir -p site
-          curl -fL --retry 5 --retry-delay 3 --retry-all-errors "https://aka.doubaocdn.com/s/sHHTYTiLNW" -o site/index.html
+          curl -fL --retry 5 --retry-delay 3 --retry-all-errors "https://aka.doubaocdn.com/s/yolnMFsf9U" -o site/index.html
           SIZE=$(wc -c < site/index.html)
           echo "Size=$SIZE"
-          if [ "$SIZE" -lt 800000 ]; then
+          if [ "$SIZE" -lt 1300000 ]; then
             echo "File too small, aborting"
             exit 1
           fi
-          grep -q "像素东昌 · 光岳楼漫游 v2" site/index.html
+          grep -q "像素东昌 · 光岳楼漫游 v3" site/index.html
           touch site/.nojekyll
           cd site
           git init -b gh-pages
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Publish game build v2"
+          git commit -m "Publish game build v3"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages

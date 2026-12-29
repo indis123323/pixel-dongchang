@@ -21,14 +21,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Download game bundle
+      - name: Prepare site bundle
         run: |
           mkdir -p site
-          curl -fL --retry 5 --retry-delay 3 --retry-all-errors "https://aka.doubaocdn.com/s/nvCL7ooPJ1" -o site/index.html
+          if [ -f index.html ] && [ $(wc -c < index.html) -gt 600000 ]; then
+            cp index.html site/index.html
+            echo "Using committed index.html"
+          else
+            curl -fL --retry 5 --retry-delay 3 --retry-all-errors "https://aka.doubaocdn.com/s/nvCL7ooPJ1" -o site/index.html
+            echo "Downloaded index.html from URL"
+          fi
           SIZE=$(wc -c < site/index.html)
-          echo "Downloaded size: $SIZE bytes"
+          echo "Bundle size: $SIZE bytes"
           if [ "$SIZE" -lt 600000 ]; then
-            echo "Downloaded file too small, aborting"
+            echo "Bundle file too small, aborting"
             exit 1
           fi
           grep -q "像素东昌" site/index.html
@@ -48,6 +54,8 @@ jobs:
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Publish gh-pages
 
 on:
   push:
@@ -7,68 +7,30 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Prepare site bundle
+      - name: Build site and push gh-pages
         run: |
           mkdir -p site
-          if [ -f index.html ] && [ $(wc -c < index.html) -gt 600000 ]; then
-            cp index.html site/index.html
-            echo "Using committed index.html"
-          else
-            curl -fL --retry 5 --retry-delay 3 --retry-all-errors "https://aka.doubaocdn.com/s/nvCL7ooPJ1" -o site/index.html
-            echo "Downloaded index.html from URL"
-          fi
+          curl -fL --retry 5 --retry-delay 3 --retry-all-errors "https://aka.doubaocdn.com/s/UhhkKBG7FF" -o site/index.html
           SIZE=$(wc -c < site/index.html)
-          echo "Bundle size: $SIZE bytes"
+          echo "Size=$SIZE"
           if [ "$SIZE" -lt 600000 ]; then
-            echo "Bundle file too small, aborting"
+            echo "File too small, aborting"
             exit 1
           fi
           grep -q "像素东昌" site/index.html
-          grep -q "<title>" site/index.html
           touch site/.nojekyll
-
-      - name: Persist index.html to repository
-        run: |
-          cp site/index.html index.html
+          cd site
+          git init -b gh-pages
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html
-          if ! git diff --cached --quiet; then
-            git commit -m "Sync built game index.html [skip ci]"
-            git push origin HEAD:main || true
-          fi
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          git add -A
+          git commit -m "Publish game build"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
